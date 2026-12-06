@@ -221,3 +221,38 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ==============================
+# SignBridge-AI project exclusions
+# ==============================
+
+# Dataset
+data/
+*.mp4
+*.avi
+*.mov
+
+# Model checkpoints and generated weights
+experiments/checkpoints/
+*.pth
+*.pt
+*.h5
+*.keras
+*.onnx
+
+# Experiment outputs
+experiments/results/
+experiments/logs/
+
+# Python environments
+.venv/
+venv/
+
+# Secrets and local environment files
+.env
+.env.*
+!.env.example
+
+# Generated Python files
+__pycache__/
+*.py[cod]

@@ -1,0 +1,35 @@
+
+# Deep Learning
+tensorflow[and-cuda]
+
+# Data Processing
+numpy
+pandas
+scipy
+scikit-learn
+
+# Video and Image Processing
+opencv-python
+Pillow
+
+# Visualization
+matplotlib
+seaborn
+
+# Evaluation
+jiwer
+editdistance
+
+# Training Utilities
+tqdm
+PyYAML
+
+# Dataset Download
+huggingface_hub
+
+# Notebooks
+jupyter
+ipykernel
+
+# Demo
+streamlit
