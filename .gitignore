@@ -256,3 +256,8 @@ venv/
 # Generated Python files
 __pycache__/
 *.py[cod]
+
+# Run logs and generated features
+rgb_log.txt
+*_log.txt
+nohup.out
