@@ -224,6 +224,22 @@ Each idea is tried on fold 0 first and kept only if its validation WER beats the
 
 ---
 
+### 8.4 Error analysis (pose + BiLSTM baseline, test set, 5 fold models pooled)
+
+Produced by `src/analysis/error_analysis.py`; full tables in `reports/tables/errors_pose_bilstm.md`.
+
+| Finding | Evidence |
+| --- | --- |
+| Seen signer is much easier | Test WER by signer: 08 (also in training, official overlap) **61.0%**; unseen 05 **71.7%**; unseen 03 **79.7%** |
+| Frequent glosses are recognised better | Test recall: glosses with ≥100 training examples **40.0%**; all rarer groups **24–28%** |
+| Frequent function glosses are often dropped | Most deleted: سوال (327 of 1,610), انا (227 of 815), انت (177 of 440) |
+| Confusions are between frequent glosses | Most common substitutions: اريد → دواء (37), لا → طياره (36), سوال → سبب (29), مساء → صباح (11) |
+| Short and long sentences are hardest | WER 80.6% for 2-gloss sentences, 64.6% for 3-gloss, 82.0% for 8+ |
+
+The signer-08 result quantifies the cost of unseen signers: about 10–19 WER points. The deletion of very frequent glosses suggests the model drops signs that are short or made with a partly hidden hand.
+
+![Recall by training frequency](figures/recall_vs_freq_pose_bilstm.png)
+
 ## 9. Comparison with the paper
 
 ### 9.1 Numerical (WER %, SI Dev — same 1,500 videos as our test)
@@ -243,17 +259,36 @@ Each idea is tried on fold 0 first and kept only if its validation WER beats the
 
 Fairness notes: the paper trains end-to-end on raw frames with a 48 GB GPU and reports single runs; we train on frozen features with a 6 GB GPU and report mean ± std over 5 folds.
 
-### 9.2 Theoretical comparison *[to be expanded]*
+### 9.2 Theoretical comparison of the architectures
 
-| Aspect | Paper's best (CorrNet+) | Pose models (MSLR-Pose, VIPL-SLP) | Ours |
+All compared models solve the same problem: map a variable-length sequence of frames to a shorter gloss sequence without frame-level labels, using CTC. They differ in **what the input represents** and **how temporal context is modelled**.
+
+**(a) Input representation**
+
+| Aspect | RGB end-to-end (CorrNet+, TLP, SlowFastSign) | Pose (MSLR-Pose, VIPL-SLP, ours) | Frozen RGB features (our RGB runs) |
 | --- | --- | --- | --- |
-| Visual features | CNN trained end-to-end, with correlation modules for hand/face motion | No pixels; keypoints only | Frozen ImageNet CNN and/or normalised keypoints |
-| Temporal model | 1D conv + BiLSTM + CTC | Transformer encoder / MLP | 1D conv + BiLSTM (or Transformer) + CTC |
-| Robustness to background | Learned | High (no pixels) | High for pose; limited for frozen RGB |
-| Sensitivity to missing hands | Low | High | Mitigated by hand-present flags |
-| Compute | High (end-to-end video) | Low | Low (cached features) |
+| What reaches the temporal model | Learned visual features, trained on this task | 87 keypoints per frame (hands, body, lips) | 1,280-d ImageNet descriptor of the whole frame |
+| Hand shape detail | High: learned from pixels; CorrNet+ adds correlation modules for hand/face motion | Limited to 21 points per hand; lost when the hand is not detected | Diluted: the hand is a small part of a 224×224 frame |
+| Signer and background information | Can be learned away during training | Removed by design (no pixels) | Retained and dominant (appearance, clothing, room) |
+| Effect of missing hands (no hand in 31.6% of frames) | Small: pixels are still there | Large; we mitigate with hand-presence flags and mirroring | Small |
+| Compute | High (CNN trained on every frame) | Very low | Low after one-off feature extraction |
 
----
+This explains our two main findings. Pose generalises to unseen signers because it carries no appearance information; frozen RGB features fail because the most variable thing in a whole-frame ImageNet descriptor is *who* is signing and *where*, not *what* is signed. End-to-end RGB models (CorrNet+, 40.1% WER) avoid this by learning task-specific features, which needs a GPU far larger than ours.
+
+**(b) Temporal modelling**
+
+| Property | 1D temporal convolution (front end, all our models) | BiLSTM (our baseline) | Transformer encoder (our Exp. 5) | GCN on keypoints (VIPL-SLP original) |
+| --- | --- | --- | --- | --- |
+| Inductive bias | Locality: short motions over ~5 frames | Sequential order, gating | None beyond positions; learns any pairwise relation | Skeleton graph structure |
+| Receptive field | Local (grows with depth; ×4 downsampling) | Whole sequence, in both directions | Whole sequence, in one step | Spatial graph; temporal via convolution |
+| Cost per layer for length T | O(T·k·d²) | O(T·d²), sequential | O(T²·d + T·d²), parallel | O(T·V·d²) |
+| Data needs | Low | Moderate | Higher (weaker bias) | Moderate |
+| Long-range dependencies | Weak | Good, but must pass through every step | Direct | Weak in time |
+| Parameters in our setting | part of 3.82 M total | ≈2.6 M of 3.82 M | *[PENDING: count]* | — |
+
+Expectation from theory: with ≈5,000 training videos and short sentences (≈4 glosses), the BiLSTM's sequential bias should be at least as good as a Transformer; the Transformer's advantage (direct long-range attention) matters less for 4-gloss sentences. Our fold-0 runs test this: at epoch 6 the Transformer was ahead (77.3% vs 89.5% validation WER), so it learns faster early; the final comparison is *[PENDING]*.
+
+**(c) Why CTC for all models.** CTC sums over all monotonic alignments between frames and glosses, so no frame-level labels are needed, and the decoded sequence length adapts to the video. Its assumption of conditionally independent outputs means it has no language model; beam search with a gloss language model is listed as future work.
 
 ## 10. Limitations and future work
 
