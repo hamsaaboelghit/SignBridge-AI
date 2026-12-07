@@ -1,0 +1,20 @@
+{
+  "features": "pose",
+  "seq": "bilstm",
+  "fold": 1,
+  "epochs": 60,
+  "patience": 12,
+  "batch": 32,
+  "lr": 0.001,
+  "hidden": 256,
+  "layers": 2,
+  "dropout": 0.3,
+  "seed": 42,
+  "limit": 0,
+  "cache": false,
+  "run_name": null,
+  "num_classes": 961,
+  "run": "pose_bilstm",
+  "n_train": 4509,
+  "n_val": 1488
+}
