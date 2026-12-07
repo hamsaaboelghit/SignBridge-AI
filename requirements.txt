@@ -1,35 +1,44 @@
+# SignBridge-AI - Python dependencies
+# Python 3.12, tested on WSL2 Ubuntu with an NVIDIA RTX 4050 (6 GB).
+# Exact versions of everything installed: see requirements-lock.txt (pip freeze).
+#
+# GPU note (WSL): TensorFlow finds the pip-installed CUDA libraries only if LD_LIBRARY_PATH
+# points to them. Our .venv/bin/activate already exports it; on a new machine add:
+#   NV=$VIRTUAL_ENV/lib/python3.12/site-packages/nvidia
+#   export LD_LIBRARY_PATH=$(ls -d $NV/*/lib | tr "\n" ":")/usr/lib/wsl/lib:$LD_LIBRARY_PATH
 
-# Deep Learning
-tensorflow[and-cuda]
+# Deep learning (required by the course: TensorFlow)
+tensorflow[and-cuda]==2.21.0   # models, CTC loss, training; includes CUDA/cuDNN wheels
+keras>=3.12                    # installed with TensorFlow; EfficientNetB0 ImageNet backbone
 
-# Data Processing
-numpy
-pandas
+# Data processing
+numpy>=2.0                     # feature arrays, *.npy, *_info.npy annotations
+pandas                         # tables, results
+openpyxl                       # reading .xlsx files (inventory.py)
 scipy
 scikit-learn
 
-# Video and Image Processing
-opencv-python
+# Video, image and pose
+opencv-python                  # video decoding, resizing, fps
 Pillow
+mediapipe                      # pose investigation scripts (MediaPipe Holistic)
 
 # Visualization
 matplotlib
 seaborn
 
-# Evaluation
+# Evaluation (our metrics are implemented in src/evaluation/metrics.py; these are for cross-checks)
 jiwer
 editdistance
 
-# Training Utilities
+# Utilities
 tqdm
 PyYAML
-
-# Dataset Download
-huggingface_hub
+huggingface_hub                # dataset download
 
 # Notebooks
 jupyter
 ipykernel
 
-# Demo
+# Demo application
 streamlit
