@@ -51,6 +51,9 @@ def parse():
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--limit", type=int, default=0, help="use only N train/val samples (smoke test)")
     ap.add_argument("--cache", action="store_true", help="keep features in RAM (recommended for pose)")
+    ap.add_argument("--augment", action="store_true", help="pose rotation/scale/shift + speed change")
+    ap.add_argument("--velocity", action="store_true", help="append frame differences to the input")
+    ap.add_argument("--canonical-hand", action="store_true", help="mirror pose so the dominant hand is 'right'")
     ap.add_argument("--run-name", default=None)
     return ap.parse_args()
 
@@ -93,16 +96,17 @@ def main():
     va_items = encode(read_split(f"fold{a.fold}_val"), g2i)
     if a.limit:
         tr_items, va_items = tr_items[:a.limit], va_items[:max(a.limit // 4, 8)]
-    store = FeatureStore(a.features, cache=a.cache or a.features == "pose")
+    store = FeatureStore(a.features, cache=a.cache or a.features == "pose", canonical=a.canonical_hand)
 
     bad = check_ctc_feasible(tr_items + va_items, store, downsample=4)
     print(f"train {len(tr_items)} | val {len(va_items)} | features {a.features} | "
           f"CTC-infeasible (too short after T/4): {len(bad)} {bad[:5]}")
 
-    tr_ds = make_dataset(tr_items, store, a.batch, shuffle=True, downsample=4, seed=a.seed)
+    tr_ds = make_dataset(tr_items, store, a.batch, shuffle=True, downsample=4, seed=a.seed, augment=a.augment)
     va_ds = make_dataset(va_items, store, a.batch, shuffle=False, downsample=4)
 
-    model = CSLRModel(num_classes, hidden=a.hidden, seq_model=a.seq, layers_n=a.layers, dropout=a.dropout)
+    model = CSLRModel(num_classes, hidden=a.hidden, seq_model=a.seq, layers_n=a.layers, dropout=a.dropout,
+                      velocity=a.velocity)
     steps = int(np.ceil(len(tr_items) / a.batch))
     sched = tf.keras.optimizers.schedules.CosineDecay(a.lr, decay_steps=steps * a.epochs, alpha=0.05)
     opt = tf.keras.optimizers.Adam(sched, clipnorm=1.0)

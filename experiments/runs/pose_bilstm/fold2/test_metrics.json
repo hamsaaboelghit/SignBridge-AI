@@ -1,0 +1,14 @@
+{
+  "WER": 70.49,
+  "SER": 90.93,
+  "sub_rate": 43.31,
+  "del_rate": 24.85,
+  "ins_rate": 2.33,
+  "precision": 41.09,
+  "recall": 31.84,
+  "F1": 35.88,
+  "n_sentences": 1500,
+  "n_ref_glosses": 5405,
+  "params_M": 3.822,
+  "ms_per_video_incl_loading": 24.3
+}
