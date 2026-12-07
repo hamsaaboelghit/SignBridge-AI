@@ -65,7 +65,34 @@ Checks performed (`src/data/make_cv_splits.py`): no video appears in both train 
 
 **Rule:** model selection and tuning use only the validation folds; the test set is evaluated once per final model.
 
-**Per-class samples.** *[PENDING: gloss frequency histogram — number of occurrences per gloss in train/test]*
+**Samples per class.** The 960 gloss classes are strongly long-tailed (`src/analysis/dataset_stats.py`; full list in `reports/tables/gloss_counts.csv`).
+
+| Statistic | Train (80%) | Test (20%) |
+| --- | --- | --- |
+| Videos | 5997 | 1500 |
+| Signers | 11 | 3 |
+| Gloss tokens | 24165 | 5405 |
+| Distinct glosses (classes present) | 960 | 813 |
+| Distinct gloss sentences | 1478 | 1075 |
+| Test sentences also in train | — | 1075 of 1075 |
+| Glosses per sentence (mean / max) | 4.03 / 15 | 3.60 / 15 |
+| Occurrences per gloss (min / median / max) | 2 / 10 / 1224 | — |
+| Glosses seen < 5 times in train | 156 | — |
+| Test glosses never seen in train | — | 0 |
+| Share of tokens from top 10 glosses | 21.5% | — |
+
+Most frequent glosses in train: سوال (1224), اريد (750), خاص (722), يوجد (516), انا (463), دواء (378), مال (318), ا (299), م (276), سياره (248)
+
+Key observations:
+- Every test sentence also appears in training (1,075 of 1,075): the SI protocol tests **new signers**, not new sentences.
+- All test glosses are seen in training, but 156 glosses occur fewer than 5 times, so rare signs are hard to learn.
+- The 10 most frequent glosses make up about a fifth of all gloss tokens.
+
+![Samples per class](figures/gloss_frequency.png)
+![Rank-frequency](figures/gloss_rank_frequency.png)
+![Sentence length](figures/sentence_length.png)
+![Videos per signer](figures/signer_videos.png)
+
 
 ---
 
