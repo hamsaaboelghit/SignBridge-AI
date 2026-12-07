@@ -2,7 +2,7 @@
 
 # 🤟 SignBridge-AI
 
-**Continuous Saudi Sign Language Recognition from smartphone selfie videos**
+**Continuous Arabic Sign Language Recognition from smartphone selfie videos**
 
 *Video → gloss sequence, trained with CTC on the Isharah-Selfie dataset*
 
@@ -18,7 +18,7 @@
 ## Overview
 
 Deaf signers increasingly communicate through the phone they already hold. **SignBridge-AI** recognises
-continuous Saudi Sign Language (SSL) from short **selfie videos** and outputs the sequence of signed glosses.
+continuous Arabic Sign Language (ArSL) from short **selfie videos** and outputs the sequence of signed glosses.
 
 The project is built on the **Isharah-Selfie** benchmark (arXiv 2610.33200, 2026) and compares our
 TensorFlow models with the paper's reported baselines under the same **Signer-Independent (SI)** protocol.
@@ -203,10 +203,19 @@ streamlit run src/app/streamlit_app.py
 If you use this work, please cite the dataset paper:
 
 ```
-Isharah-Selfie: Smartphone selfie dataset for continuous Saudi Sign Language
-recognition and translation. arXiv:2610.33200, 2026.
+A. Abul Hasanaath, M. Aljubran, S. Alyami, M. H. Khan, H. Luqman.
+Isharah-Selfie: Continuous Sign Language Recognition Dataset for One-handed Signing. arXiv:2610.33200, 2026.
 ```
 
 ## Team
 
-AI303 Neural Networks project — *team members and roles to be added.*
+AI303 Neural Networks project.
+
+| Member | ID | Contributions |
+| --- | --- | --- |
+| Hamsa Mustafa Aboelghit | 202400350 | Project lead and planning; dataset inventory and audit against the paper (found the missing test files, the sentinel error in the README and the signer-08 overlap); signer-grouped 80/20 split with 5-fold cross-validation; pose data investigation (coordinate system, MediaPipe layout, frame alignment); CSLR model design (temporal convolution + BiLSTM/Transformer + CTC); training pipeline with checkpoint/resume; improvement experiments (augmentation, velocity, dominant-hand mirroring, RGB regularisation and mean subtraction, fusion); GPU setup on WSL |
+| Yasmeen Abdelaziz | 202400477 | Pose feature extraction (shoulder-centred normalisation, hand-presence flags, 30 fps resampling); RGB feature extraction with EfficientNetB0; video property inspection (resolution, fps, length); dataset statistics and class-frequency figures |
+| Sama Nasser Tawfik | 202402547 | Evaluation metrics (WER, SER, substitution/deletion/insertion rates, precision, recall, F1) with unit tests; final test-set evaluation and 5-fold ensemble; results table and comparison figures against the paper's baselines; error analysis |
+| Mona Mohamed Mady | 202402870 | Report writing: dataset description, preprocessing justification, model architecture, training setup, results and discussion; theoretical comparison of architectures; final PDF |
+| Filopater Yousuf | 202401546 | Streamlit demo application (video upload, validation, recognition, test-set comparison); inference pipeline shared with training; demo video recording |
+| Mariam Ashraf | 202404101 | Presentation slides; README and project documentation (setup, usage, reproducibility); requirements and environment files |

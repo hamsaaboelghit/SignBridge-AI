@@ -9,14 +9,25 @@
 
 | Item | Value |
 | --- | --- |
-| Paper | Isharah-Selfie: a smartphone selfie dataset for continuous Saudi Sign Language recognition and translation |
-| Authors | *[copy the author list exactly from the paper]* |
+| Paper | Isharah-Selfie: Continuous Sign Language Recognition Dataset for One-handed Signing |
+| Authors | Ahmed Abul Hasanaath, Murtadha Aljubran, Sarah Alyami, Muhammad Haris Khan, Hamzah Luqman (KFUPM, MBZUAI, Imam Abdulrahman Bin Faisal University) |
 | Year / link | 2026 — arXiv 2610.33200v2 (4 Nov 2026) |
 | Societal problem | Everyday communication between Deaf signers and hearing people, using the phone the signer already holds |
-| Team | 6 members — *[names, IDs, roles]* |
+| Team | 6 members — see table below |
 | Framework | TensorFlow 2.21 / Keras 3 (course requirement) |
 | Hardware | NVIDIA RTX 4050 Laptop GPU (6 GB), 7.6 GB RAM, WSL2 Ubuntu |
 | Code | https://github.com/hamsaaboelghit/SignBridge-AI |
+
+| Member | ID | Contributions |
+| --- | --- | --- |
+| Hamsa Mustafa Aboelghit | 202400350 | Project lead and planning; dataset inventory and audit against the paper (found the missing test files, the sentinel error in the README and the signer-08 overlap); signer-grouped 80/20 split with 5-fold cross-validation; pose data investigation (coordinate system, MediaPipe layout, frame alignment); CSLR model design (temporal convolution + BiLSTM/Transformer + CTC); training pipeline with checkpoint/resume; improvement experiments (augmentation, velocity, dominant-hand mirroring, RGB regularisation and mean subtraction, fusion); GPU setup on WSL |
+| Yasmeen Abdelaziz | 202400477 | Pose feature extraction (shoulder-centred normalisation, hand-presence flags, 30 fps resampling); RGB feature extraction with EfficientNetB0; video property inspection (resolution, fps, length); dataset statistics and class-frequency figures |
+| Sama Nasser Tawfik | 202402547 | Evaluation metrics (WER, SER, substitution/deletion/insertion rates, precision, recall, F1) with unit tests; final test-set evaluation and 5-fold ensemble; results table and comparison figures against the paper's baselines; error analysis |
+| Mona Mohamed Mady | 202402870 | Report writing: dataset description, preprocessing justification, model architecture, training setup, results and discussion; theoretical comparison of architectures; final PDF |
+| Filopater Yousuf | 202401546 | Streamlit demo application (video upload, validation, recognition, test-set comparison); inference pipeline shared with training; demo video recording |
+| Mariam Ashraf | 202404101 | Presentation slides; README and project documentation (setup, usage, reproducibility); requirements and environment files |
+
+**Language.** Arabic Sign Language (ArSL).
 
 **Task.** Continuous Sign Language Recognition (CSLR): given a video of one signed sentence, output the sequence of glosses (sign-level labels). No frame-level boundaries are given, so the model is trained with Connectionist Temporal Classification (CTC) and evaluated with Word Error Rate (WER), exactly as in the paper.
 
