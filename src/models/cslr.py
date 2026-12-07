@@ -47,8 +47,9 @@ def sinusoidal(length, dim):
 
 class CSLRModel(keras.Model):
     def __init__(self, num_classes, hidden=256, seq_model="bilstm", layers_n=2, heads=4,
-                 dropout=0.3, input_dropout=0.1, velocity=False, **kw):
+                 dropout=0.3, input_dropout=0.1, velocity=False, center=False, **kw):
         super().__init__(**kw)
+        self.center = center              # subtract each video's mean feature (removes static appearance)
         self.velocity = velocity          # append frame-to-frame differences of the input
         self.seq_model = seq_model
         self.hidden = hidden
@@ -72,6 +73,10 @@ class CSLRModel(keras.Model):
         self.classifier = layers.Dense(num_classes)   # logits; class 0 = blank
 
     def call(self, x, lengths, training=False):
+        if self.center:
+            m = tf.sequence_mask(lengths, maxlen=tf.shape(x)[1], dtype=x.dtype)[..., None]
+            mean = tf.reduce_sum(x * m, axis=1, keepdims=True) / tf.maximum(tf.reduce_sum(m, axis=1, keepdims=True), 1.0)
+            x = (x - mean) * m
         if self.velocity:
             d = x[:, 1:] - x[:, :-1]
             d = tf.concat([tf.zeros_like(x[:, :1]), d], axis=1)

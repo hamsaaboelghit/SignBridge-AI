@@ -29,7 +29,8 @@ from training.data import ROOT, FeatureStore, encode, feature_dim, load_vocab, m
 def load_model(fold_dir):
     cfg = json.loads((fold_dir / "config.json").read_text())
     m = CSLRModel(cfg["num_classes"], hidden=cfg["hidden"], seq_model=cfg["seq"],
-                  layers_n=cfg["layers"], dropout=cfg["dropout"], velocity=cfg.get("velocity", False))
+                  layers_n=cfg["layers"], dropout=cfg["dropout"], velocity=cfg.get("velocity", False),
+                  center=cfg.get("center_input", False))
     m(tf.zeros((1, 16, feature_dim(cfg["features"]))), tf.constant([16]), training=False)  # build
     m.load_weights(str(fold_dir / "best.weights.h5"))
     return m, cfg

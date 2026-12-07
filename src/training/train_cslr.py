@@ -48,12 +48,17 @@ def parse():
     ap.add_argument("--hidden", type=int, default=256)
     ap.add_argument("--layers", type=int, default=2)
     ap.add_argument("--dropout", type=float, default=0.3)
+    ap.add_argument("--input-dropout", type=float, default=0.1, help="dropout on the input features")
+    ap.add_argument("--weight-decay", type=float, default=0.0, help=">0 uses AdamW with this decay")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--limit", type=int, default=0, help="use only N train/val samples (smoke test)")
     ap.add_argument("--cache", action="store_true", help="keep features in RAM (recommended for pose)")
     ap.add_argument("--augment", action="store_true", help="pose rotation/scale/shift + speed change")
     ap.add_argument("--velocity", action="store_true", help="append frame differences to the input")
+    ap.add_argument("--center-input", action="store_true", help="subtract each video's mean feature vector")
     ap.add_argument("--canonical-hand", action="store_true", help="mirror pose so the dominant hand is 'right'")
+    ap.add_argument("--resume", action="store_true",
+                    help="continue from last.weights.h5 + state.json of this run/fold (Adam moments restart)")
     ap.add_argument("--run-name", default=None)
     return ap.parse_args()
 
@@ -106,10 +111,14 @@ def main():
     va_ds = make_dataset(va_items, store, a.batch, shuffle=False, downsample=4)
 
     model = CSLRModel(num_classes, hidden=a.hidden, seq_model=a.seq, layers_n=a.layers, dropout=a.dropout,
-                      velocity=a.velocity)
+                      velocity=a.velocity, input_dropout=a.input_dropout,
+                      center=a.center_input)
     steps = int(np.ceil(len(tr_items) / a.batch))
     sched = tf.keras.optimizers.schedules.CosineDecay(a.lr, decay_steps=steps * a.epochs, alpha=0.05)
-    opt = tf.keras.optimizers.Adam(sched, clipnorm=1.0)
+    if a.weight_decay > 0:
+        opt = tf.keras.optimizers.AdamW(sched, weight_decay=a.weight_decay, clipnorm=1.0)
+    else:
+        opt = tf.keras.optimizers.Adam(sched, clipnorm=1.0)
 
     @tf.function(reduce_retracing=True)
     def train_step(x, x_len, y, y_len):
@@ -121,10 +130,28 @@ def main():
         return loss, n_bad
 
     cfg = vars(a) | {"num_classes": num_classes, "run": run, "n_train": len(tr_items), "n_val": len(va_items)}
-    (out / "config.json").write_text(json.dumps(cfg, indent=2))
+    cfg.pop("resume", None)
 
-    best_wer, best_ep, wait, hist = 1e9, -1, 0, []
-    for ep in range(1, a.epochs + 1):
+    best_wer, best_ep, wait, hist, start = 1e9, -1, 0, [], 1
+    state_p, last_p = out / "state.json", out / "last.weights.h5"
+    if a.resume and state_p.exists() and last_p.exists():
+        st = json.loads(state_p.read_text())
+        x0 = tf.zeros((1, 16, store.get(tr_items[0][0]).shape[1]))
+        model(x0, tf.constant([16]), training=False)                       # build the model
+        model.load_weights(str(last_p))
+        opt.build(model.trainable_variables)
+        opt.iterations.assign(st["epoch"] * steps)                       # keep the LR schedule position
+        best_wer, best_ep, wait, start = st["best_wer"], st["best_ep"], st["wait"], st["epoch"] + 1
+        if (out / "history.csv").exists():
+            with open(out / "history.csv") as f:
+                hist = [{k: (float(v) if k != "epoch" else int(v)) for k, v in r.items()} for r in csv.DictReader(f)]
+            hist = [h for h in hist if h["epoch"] <= st["epoch"]]
+        print(f"RESUMED from epoch {st['epoch']} (best val WER {best_wer:.2f} at epoch {best_ep})")
+    else:
+        (out / "config.json").write_text(json.dumps(cfg, indent=2))
+
+    preds = []
+    for ep in range(start, a.epochs + 1):
         t0, losses, nbad = time.time(), [], 0
         for x, x_len, y, y_len in tr_ds:
             loss, b = train_step(x, x_len, y, y_len)
@@ -150,6 +177,8 @@ def main():
             w = csv.DictWriter(f, fieldnames=list(rec))
             w.writeheader()
             w.writerows(hist)
+        model.save_weights(str(last_p))                                   # checkpoint for --resume
+        state_p.write_text(json.dumps({"epoch": ep, "best_wer": best_wer, "best_ep": best_ep, "wait": wait}))
         if wait >= a.patience:
             print(f"early stop: no improvement for {a.patience} epochs")
             break

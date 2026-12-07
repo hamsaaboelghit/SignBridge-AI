@@ -184,9 +184,32 @@ All metrics come from one Levenshtein alignment between reference and predicted 
 
 Observation: validation WER varies by more than 20 points across folds, i.e. performance depends strongly on which signers are unseen. Training loss falls to ≈1 while validation loss stays ≈8–14, which indicates over-fitting.
 
-### 8.2 Test set (official SI dev, 1,500 videos)
+### 8.2 Test set (official SI dev, 1,500 videos) — pose + BiLSTM baseline
 
-*[PENDING: output of `python src/evaluation/evaluate_cslr.py --run <run>` for pose_bilstm, rgb_bilstm, pose_rgb_bilstm, pose_transformer — mean ± std over 5 folds]*
+| Metric | Mean ± std over 5 fold models |
+| --- | --- |
+| **WER** | **70.77 ± 5.00** |
+| SER | 90.36 ± 3.22 |
+| Substitution / deletion / insertion rate | 43.61 / 24.36 / 2.80 |
+| Precision / Recall / F1 | 40.88 / 32.03 / 35.92 |
+| Parameters | 3.82 M |
+| Inference time (incl. feature loading) | 26.0 ms per video |
+
+Per fold: 63.59, 76.89, 70.49, 67.25, 75.63. Test WER is higher than validation WER (58.11 ± 9.73) because two of the three test signers (03, 05) are unseen. Most errors are substitutions (a wrong gloss), not insertions.
+
+### 8.3 Improvement experiments (fold 0, validation only)
+
+Each idea is tried on fold 0 first and kept only if its validation WER beats the baseline (43.03%).
+
+| Run | Change | Observation (so far) |
+| --- | --- | --- |
+| pose_bilstm (baseline) | — | epoch 13: val WER 80.06, val loss 15.5 vs train loss 13.3 |
+| pose_bilstm_aug | rotation ±15°, scale 0.85–1.15, shift ±0.1, speed 0.8–1.2×, velocity input, dominant hand mirrored to the right | epoch 13: **val WER 69.75**, val loss 12.1 ≈ train loss 12.2 (over-fitting gap removed) |
+| rgb_bilstm | frozen EfficientNetB0 features | val loss did not decrease (≈26) while train loss fell: no generalisation to new signers; stopped at epoch 6 |
+| rgb_bilstm_reg | + input dropout 0.3, block dropout 0.4, AdamW 1e-3, speed augmentation | val loss rose 25 → 30 by epoch 13; stopped |
+| rgb_bilstm_center | + subtract each video's mean feature, velocity input | *[running]* hypothesis: frame-level ImageNet features encode the signer's appearance and background, which are constant within a video; removing the per-video mean keeps only the motion |
+
+*[PENDING: final test numbers of the best pose, RGB and fusion models; Transformer comparison; 5-fold ensemble]*
 
 ---
 
