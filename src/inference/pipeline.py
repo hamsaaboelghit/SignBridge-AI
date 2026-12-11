@@ -6,6 +6,7 @@ Uses exactly the same preprocessing as training:
     (imported from src/features/extract_rgb_features.py, not re-implemented)
   * stored dataset features for test-set samples (pose / rgb / pose+rgb)
   * CSLR model rebuilt from a run's config.json + best.weights.h5, greedy CTC decoding
+  * blank penalty for that fold (tuned on validation by tune_blank.py), if available
 """
 
 import json
@@ -73,6 +74,10 @@ class Recognizer:
     def __init__(self, fold_dir):
         self.model, self.cfg = load_model(Path(fold_dir))
         self.features = self.cfg["features"]
+        tuning = Path(fold_dir).parent / "blank_tuning.json"
+        self.blank_penalty = 0.0
+        if tuning.exists():
+            self.blank_penalty = float(json.loads(tuning.read_text()).get(Path(fold_dir).name, {}).get("best_b", 0.0))
         _, self.i2g = load_vocab()
         self._backbone = None
 
@@ -86,7 +91,9 @@ class Recognizer:
     def predict_features(self, x):
         t0 = time.time()
         logits, t_len = self.model(tf.constant(x[None].astype(np.float32)), tf.constant([len(x)]), training=False)
-        ids = greedy_decode(logits.numpy(), t_len.numpy())[0]
+        lp = tf.nn.log_softmax(logits, -1).numpy()
+        lp[..., 0] -= self.blank_penalty
+        ids = greedy_decode(lp, t_len.numpy())[0]
         return [self.i2g[i] for i in ids], time.time() - t0
 
     def predict_video(self, path):
@@ -104,7 +111,7 @@ class Recognizer:
                          "features_s": round(t2 - t1, 2), "model_s": round(t_model, 3)}
 
     def predict_dataset_sample(self, sample_id):
-        x = FeatureStore(self.features).get(sample_id)
+        x = FeatureStore(self.features, canonical=self.cfg.get("canonical_hand", False)).get(sample_id)
         glosses, t_model = self.predict_features(x)
         return glosses, {"frames_30fps": len(x), "model_s": round(t_model, 3)}
 

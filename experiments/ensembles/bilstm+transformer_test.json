@@ -1,0 +1,24 @@
+{
+  "WER": 85.86,
+  "SER": 99.87,
+  "sub_rate": 0.3,
+  "del_rate": 85.55,
+  "ins_rate": 0.02,
+  "precision": 97.83,
+  "recall": 14.15,
+  "F1": 24.73,
+  "n_sentences": 1500,
+  "n_ref_glosses": 5405,
+  "models": [
+    "pose_bilstm_aug/fold0",
+    "pose_bilstm_aug/fold1",
+    "pose_bilstm_aug/fold2",
+    "pose_bilstm_aug/fold3",
+    "pose_bilstm_aug/fold4",
+    "pose_transformer_aug/fold0",
+    "pose_transformer_aug/fold1",
+    "pose_transformer_aug/fold2",
+    "pose_transformer_aug/fold3",
+    "pose_transformer_aug/fold4"
+  ]
+}

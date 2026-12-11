@@ -95,6 +95,7 @@ Checks performed (`src/data/make_cv_splits.py`): no video appears in both train 
 Most frequent glosses in train: سوال (1224), اريد (750), خاص (722), يوجد (516), انا (463), دواء (378), مال (318), ا (299), م (276), سياره (248)
 
 Key observations:
+
 - Every test sentence also appears in training (1,075 of 1,075): the SI protocol tests **new signers**, not new sentences.
 - All test glosses are seen in training, but 156 glosses occur fewer than 5 times, so rare signs are hard to learn.
 - The 10 most frequent glosses make up about a fifth of all gloss tokens.

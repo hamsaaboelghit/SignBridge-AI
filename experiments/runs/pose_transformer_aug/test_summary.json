@@ -1,0 +1,44 @@
+{
+  "WER": {
+    "mean": 52.96,
+    "std": 5.56
+  },
+  "SER": {
+    "mean": 83.72,
+    "std": 4.43
+  },
+  "sub_rate": {
+    "mean": 5.99,
+    "std": 1.28
+  },
+  "del_rate": {
+    "mean": 45.29,
+    "std": 4.51
+  },
+  "ins_rate": {
+    "mean": 1.69,
+    "std": 0.1
+  },
+  "precision": {
+    "mean": 86.15,
+    "std": 3.4
+  },
+  "recall": {
+    "mean": 48.72,
+    "std": 5.61
+  },
+  "F1": {
+    "mean": 62.15,
+    "std": 5.46
+  },
+  "params_M": {
+    "mean": 2.58,
+    "std": 0.0
+  },
+  "ms_per_video_incl_loading": {
+    "mean": 15.22,
+    "std": 1.07
+  },
+  "n_folds": 5,
+  "split": "test"
+}

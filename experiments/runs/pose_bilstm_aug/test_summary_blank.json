@@ -1,0 +1,42 @@
+{
+  "WER": {
+    "mean": 57.35,
+    "std": 5.85
+  },
+  "SER": {
+    "mean": 78.96,
+    "std": 4.82
+  },
+  "sub_rate": {
+    "mean": 36.66,
+    "std": 5.21
+  },
+  "del_rate": {
+    "mean": 15.22,
+    "std": 2.9
+  },
+  "ins_rate": {
+    "mean": 5.47,
+    "std": 1.78
+  },
+  "precision": {
+    "mean": 53.28,
+    "std": 6.07
+  },
+  "recall": {
+    "mean": 48.12,
+    "std": 6.32
+  },
+  "F1": {
+    "mean": 50.54,
+    "std": 6.08
+  },
+  "blank_penalties": {
+    "fold0": 1.5,
+    "fold1": 2.0,
+    "fold2": 4.5,
+    "fold3": 1.25,
+    "fold4": 1.5
+  },
+  "n_folds": 5
+}

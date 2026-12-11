@@ -33,21 +33,23 @@ for run in sorted(p for p in runs.iterdir() if p.is_dir()):
         print(f"{'':24s} TEST 5-fold ensemble: WER {json.loads(te.read_text())['WER']:.2f}")
 
 print("\n--- running now ---")
-ps = subprocess.run(["bash", "-c", "ps aux | grep -E 'train_cslr|evaluate_cslr|make_results|queue_after' | grep -v grep"],
+ps = subprocess.run(["bash", "-c", "ps aux | grep -E 'train_cslr|evaluate_cslr|ensemble_runs|make_results|scripts/queue_' | grep -v grep"],
                     capture_output=True, text=True).stdout.strip().splitlines()
 for line in ps:
     parts = line.split()
     name = next((parts[i + 1] for i, p in enumerate(parts) if p == "--run-name"), None)
     fold = next((parts[i + 1] for i, p in enumerate(parts) if p == "--fold"), "")
-    what = name or ("queue" if "queue_after" in line else parts[-1])
+    q = next((p for p in parts if p.startswith("scripts/queue_")), None)
+    what = name or (q.replace("scripts/", "") if q else parts[-1])
     print(f"  pid {parts[1]:>7s}  {what} {('fold ' + fold) if fold else ''}")
 if not ps:
     print("  nothing is running")
 
-q = Path("queue_log.txt")
-if q.exists():
+logs = sorted(Path(".").glob("queue*_log.txt"), key=lambda p: p.stat().st_mtime)
+if logs:
+    q = logs[-1]
     lines = [l for l in q.read_text(errors="ignore").splitlines() if l.startswith("[")]
-    print("\n--- queue ---\n  " + (lines[-1] if lines else "(no steps yet)"))
+    print(f"\n--- queue ({q.name}) ---\n  " + (lines[-1] if lines else "(no steps yet)"))
 mem = subprocess.run(["bash", "-c", "free -h | grep Mem"], capture_output=True, text=True).stdout.split()
 if mem:
     print(f"\n--- RAM --- used {mem[2]} of {mem[1]}, available {mem[-1]}")

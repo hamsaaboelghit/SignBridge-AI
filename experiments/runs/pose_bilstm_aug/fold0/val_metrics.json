@@ -1,13 +1,13 @@
 {
-  "WER": 24.76,
-  "SER": 55.34,
-  "sub_rate": 11.37,
-  "del_rate": 11.89,
-  "ins_rate": 1.49,
-  "precision": 85.64,
-  "recall": 76.74,
-  "F1": 80.94,
+  "WER": 22.93,
+  "SER": 51.15,
+  "sub_rate": 11.08,
+  "del_rate": 10.22,
+  "ins_rate": 1.63,
+  "precision": 86.1,
+  "recall": 78.7,
+  "F1": 82.23,
   "n_sentences": 1048,
   "n_ref_glosses": 4423,
-  "epoch": 46
+  "epoch": 72
 }

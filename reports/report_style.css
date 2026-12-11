@@ -1,0 +1,13 @@
+@page { size: A4; margin: 22mm 20mm; }
+body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1d2433; }
+h1 { font-size: 22pt; color: #14213D; border-bottom: 3px solid #2F6DB5; padding-bottom: 6px; }
+h2 { font-size: 15pt; color: #14213D; margin-top: 26px; border-bottom: 1px solid #ccc; padding-bottom: 3px; page-break-after: avoid; }
+h3 { font-size: 12pt; color: #2F6DB5; margin-top: 18px; page-break-after: avoid; }
+table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 9pt; page-break-inside: avoid; }
+th { background: #14213D; color: #fff; text-align: left; padding: 5px 7px; }
+td { border-bottom: 1px solid #ddd; padding: 4px 7px; vertical-align: top; }
+tr:nth-child(even) td { background: #f5f6f8; }
+img { max-width: 82%; display: block; margin: 10px auto; page-break-inside: avoid; }
+code, pre { font-family: "DejaVu Sans Mono", monospace; font-size: 8.5pt; background: #f3f4f6; }
+pre { padding: 8px; border-left: 3px solid #2F6DB5; white-space: pre-wrap; page-break-inside: avoid; }
+blockquote { color: #555; border-left: 3px solid #ccc; margin-left: 0; padding-left: 10px; }

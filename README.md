@@ -9,7 +9,7 @@
 ![Python](https://img.shields.io/badge/Python-3.12-blue)
 ![TensorFlow](https://img.shields.io/badge/TensorFlow-2.21-orange)
 ![Task](https://img.shields.io/badge/Task-CSLR-green)
-![Status](https://img.shields.io/badge/Status-In%20progress-yellow)
+![Status](https://img.shields.io/badge/Status-Complete-brightgreen)
 
 </div>
 
@@ -55,30 +55,49 @@ rates, precision, recall, F1, parameters and inference time. Our test set is the
 
 | Model | Input | Test WER (%) ↓ | Source |
 | --- | --- | --- | --- |
+| **Ours — 10-model Transformer ensemble + blank penalty + gloss LM (beam search)** | Pose | **27.25** | this work |
+| **Ours — single Transformer + blank penalty + gloss LM (chosen by validation)** | Pose | **34.65** | this work |
+| **Ours — 10-model Transformer ensemble + blank penalty, no LM** | Pose | **36.63** | this work |
 | CorrNet+ | RGB | 40.10 | paper |
+| Ours — single Transformer + blank penalty, no LM (fold 0, chosen by validation) | Pose | 42.07 | this work |
+| **Ours — Transformer + aug + blank penalty (mean of 5 folds)** | Pose | **45.45 ± 5.96** | this work |
+| Ours — Transformer + aug (mean of 5 folds) | Pose | 52.96 ± 5.56 | this work |
 | TLP | RGB | 55.87 | paper |
+| Ours — BiLSTM + aug (mean of 5 folds) | Pose | 57.45 ± 5.67 | this work |
 | MSLR-Pose | Pose | 58.48 | paper |
 | VIPL-SLP | Pose | 69.10 | paper |
-| **Ours — Pose + BiLSTM (baseline)** | Pose | **70.77 ± 5.00** | 5 fold models |
-| **Ours — Pose + BiLSTM + augmentation** | Pose | *training (fold 0 val: 26.63 vs 43.03 baseline)* | — |
-| **Ours — Pose + Transformer + augmentation** | Pose | *training* | — |
-| **Ours — Pose + RGB fusion** | Both | *queued* | — |
+| SlowFastSign | RGB | 70.36 | paper |
+| Ours — baseline BiLSTM (mean of 5 folds) | Pose | 70.77 ± 5.00 | this work |
+| Swin-MSTP | RGB | 84.61 | paper |
+| USTM | RGB | 85.00 | paper |
 
-Baseline details: SER 90.36, sub/del/ins 43.61 / 24.36 / 2.80, precision 40.88, recall 32.03, F1 35.92,
-3.82 M parameters, 26 ms per video.
+![WER comparison](reports/figures/wer_comparison_final.png)
 
-### What we learned so far
+Final system (10 Transformers, two seeds × 5 folds, + gloss bigram LM, beam 8):
+- **Metrics:** WER 27.25, SER 53.13, substitution / deletion / insertion 6.92 / 14.43 / 5.90, precision 85.98, recall 78.65, F1 82.15.
+- **Size and speed:** each Transformer has 2.58 M parameters and runs in about 15 ms per video.
+- **Tuning:** the blank penalty *b*, the LM weight α (0.5) and the length bonus β (2.0) are all chosen on the **validation** folds. For tuning, the LM is built from each fold's training split. The test set is never used for any choice.
+- **Caveat:** under the SI protocol every test sentence also occurs in training, which favours the LM. The like-for-like comparison with the paper (no LM) is 36.63.
 
-- **Augmentation fixes over-fitting.** Rotation, scaling, shifting, speed change, a velocity input and
-  mirroring the dominant hand to the right removed the train/validation loss gap and cut fold-0 validation
-  WER from 43.03% to 26.63%.
-- **Frozen ImageNet RGB features do not generalise to new signers.** Three RGB-only runs (plain,
-  stronger regularisation, per-video mean subtraction) never reduced validation loss. Whole-frame features
-  appear to encode the signer's appearance and background rather than the sign.
-- **The signer matters.** Baseline validation WER ranges from 43% to 72% depending on which signers are unseen.
+### What we learned
+
+- **Pose augmentation fixes over-fitting.** Rotation, scaling, shifting, speed change, a velocity input and
+  mirroring the dominant hand to the right removed the train/validation loss gap. Test WER fell from 70.77
+  to 57.45.
+- **The Transformer beats the BiLSTM** on all 5 folds (test 52.96 vs 57.45) with 33% fewer parameters.
+  Its errors are almost all deletions: precision is 86%.
+- **A blank penalty fixes the deletions.** Subtracting a constant from the CTC blank's log-probability,
+  tuned on validation, cut WER by 7.5 points. It also makes the 5-fold ensemble work: 53.52 → 38.50.
+- **A gloss language model adds the most at the end.** A bigram LM with beam search (α, β tuned on validation)
+  takes the 10-model ensemble from 36.63 to 27.25 and a single model from 42.07 to 34.65.
+- **Frozen ImageNet RGB features do not generalise to new signers.** This holds alone (3 runs) and when fused
+  with pose (validation WER 83.40 vs 21.25 for pose alone). Whole-frame features encode the signer's
+  appearance and background rather than the sign.
+- **Averaging a BiLSTM and a Transformer breaks CTC** (WER 85.86). Their gloss spikes fall on different frames.
+- **The signer matters.** The seen signer gets 41.0 WER; unseen signers get 56.4–60.8.
 
 Full tables and figures: [`reports/tables/results.md`](reports/tables/results.md),
-[`reports/figures/`](reports/figures/), [`reports/report_draft.md`](reports/report_draft.md).
+[`reports/figures/`](reports/figures/), [`reports/report.md`](reports/report.md) and the PDF report.
 
 ---
 
@@ -114,13 +133,14 @@ SignBridge-AI/
 │   ├── features/      extract_pose_features.py, extract_rgb_features.py
 │   ├── models/        cslr.py            (BiLSTM / Transformer + CTC)
 │   ├── training/      data.py, train_cslr.py
-│   ├── evaluation/    metrics.py, evaluate_cslr.py
+│   ├── evaluation/    metrics.py, evaluate_cslr.py, tune_blank.py, final_ensemble.py, ensemble_runs.py
 │   ├── inference/     pipeline.py
-│   ├── analysis/      dataset_stats.py, make_results.py
+│   ├── analysis/      dataset_stats.py, make_results.py, error_analysis.py
 │   └── app/           streamlit_app.py   (demo)
-├── scripts/           queue_after_pose.sh (runs remaining jobs one at a time)
+├── scripts/           status.sh (training status), queue_*.sh (job queues)
+├── tests/             test_core.py (pytest)
 ├── experiments/runs/  configs, training histories, metrics (weights are git-ignored)
-├── reports/           report draft and figures
+├── reports/           report (md + PDF), figures, tables, video script
 ├── requirements.txt   requirements-lock.txt
 └── inventory.py       read-only dataset inventory
 ```
@@ -164,10 +184,17 @@ python src/features/extract_rgb_features.py           # hours; resumable
 python src/training/train_cslr.py --features pose --fold 0
 python src/training/train_cslr.py --features pose --fold 0 --augment --velocity --canonical-hand \
        --epochs 80 --patience 15 --run-name pose_bilstm_aug
+python src/training/train_cslr.py --features pose --seq transformer --lr 5e-4 --fold 0 --augment --velocity \
+       --canonical-hand --epochs 80 --patience 15 --run-name pose_transformer_aug
 #    add --resume to continue an interrupted run from its last epoch
 
 # 4. Final test evaluation (all folds + 5-fold ensemble) — run once per finished model
 python src/evaluation/evaluate_cslr.py --run pose_bilstm
+
+#    blank-penalty decoding (tuned on validation, applied once to test)
+python src/evaluation/tune_blank.py --run pose_transformer_aug
+#    final: multi-run ensemble + gloss bigram LM beam search (all settings tuned on validation)
+python src/evaluation/final_ensemble.py --runs pose_transformer_aug pose_transformer_s7 --name transformer_x2
 
 # 5. Results table and figures (reads every run in experiments/runs/)
 python src/analysis/make_results.py

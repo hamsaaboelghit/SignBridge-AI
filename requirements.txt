@@ -42,3 +42,6 @@ ipykernel
 
 # Demo application
 streamlit
+
+# Testing
+pytest                         # unit tests: python -m pytest -q tests

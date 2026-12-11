@@ -1,0 +1,13 @@
+{
+  "WER": 38.5,
+  "SER": 74.2,
+  "sub_rate": 9.34,
+  "del_rate": 19.17,
+  "ins_rate": 9.99,
+  "precision": 78.71,
+  "recall": 71.49,
+  "F1": 74.93,
+  "n_sentences": 1500,
+  "n_ref_glosses": 5405,
+  "blank_penalty": 2.0
+}
